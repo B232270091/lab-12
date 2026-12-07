@@ -134,6 +134,15 @@ class GumballMachineTest {
         assertEquals(state == READY, machine.hasCoin());
     }
 
+    @Test
+    void sellingLastGumballConsumesCoin() {
+        var machine = new GumballMachine(1);
+        assertTrue(machine.insertCoin());
+        assertTrue(machine.turnCrank());
+        assertMachine(machine, SOLD_OUT, 0, 1);
+        assertFalse(machine.hasCoin(), "I3: SOLD_OUT must not hold a coin");
+    }
+
     private static GumballMachine readyMachine(int stock) {
         var machine = new GumballMachine(stock);
         assertTrue(machine.insertCoin());
