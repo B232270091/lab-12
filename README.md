@@ -31,18 +31,38 @@ stateDiagram-v2
     [*] --> IDLE : new GumballMachine(n) [n > 0]
     [*] --> SOLD_OUT : new GumballMachine(n) [n == 0]
     IDLE --> READY : insertCoin / зоос авна, true
-    IDLE --> IDLE : ejectCoin / өөрчлөлтгүй, false
-    IDLE --> IDLE : turnCrank / өөрчлөлтгүй, false
-    IDLE --> IDLE : refill(n) [n > 0] / n бохь нэмнэ, true
-    READY --> READY : insertCoin / нэмэлт зоосыг буцаана, false
+    IDLE --> IDLE : ejectCoin / өөрчлөлтгүй, false<br/>turnCrank / өөрчлөлтгүй, false<br/>refill(n) [n > 0] / n бохь нэмнэ, true
     READY --> IDLE : ejectCoin / зоос буцаана, true
+    READY --> READY : insertCoin / нэмэлт зоосыг буцаана, false<br/>refill(n) [n > 0] / n бохь нэмнэ, true
     READY --> IDLE : turnCrank [gumballs > 1] / нэг бохь гаргана, true
     READY --> SOLD_OUT : turnCrank [gumballs == 1] / сүүлийн бохийг гаргана, true
-    READY --> READY : refill(n) [n > 0] / n бохь нэмнэ, true
-    SOLD_OUT --> SOLD_OUT : insertCoin / зоосыг буцаана, false
-    SOLD_OUT --> SOLD_OUT : ejectCoin / өөрчлөлтгүй, false
-    SOLD_OUT --> SOLD_OUT : turnCrank / өөрчлөлтгүй, false
     SOLD_OUT --> IDLE : refill(n) [n > 0] / n бохь нэмнэ, true
+    SOLD_OUT --> SOLD_OUT : insertCoin / зоосыг буцаана, false<br/>ejectCoin / өөрчлөлтгүй, false<br/>turnCrank / өөрчлөлтгүй, false
 ```
 
-13 шилжилтээс IDLE-д 4, READY-д 5, SOLD_OUT-д 4 нь хамаарна. Анхны үлдэгдлийн утгаар 2 эхлэлтэй. Бүх төлөвт `refill(n)`-ийг `n <= 0` утгаар дуудахад үлдэгдэл, зоос, төлөв хэвээр үлдэж, `false` буцаана.
+Өөртөө буцдаг хэд хэдэн event-ийг нэг суман дээр тусдаа мөрөөр бичсэн. 13 шилжилтээс IDLE-д 4, READY-д 5, SOLD_OUT-д 4 нь хамаарна. Анхны үлдэгдлийн утгаар 2 эхлэлтэй. Бүх төлөвт `refill(n)`-ийг `n <= 0` утгаар дуудахад үлдэгдэл, зоос, төлөв хэвээр үлдэж, `false` буцаана.
+
+## B. Шилжилтийн тест
+
+| № | Эх төлөв | Event | Guard | Очих төлөв | Тестийн метод |
+|---|---|---|---|---|---|
+| Э1 | Эхлэл | `new GumballMachine(n)` | `n > 0` | IDLE | `startsIdleWithStock` |
+| Э2 | Эхлэл | `new GumballMachine(n)` | `n == 0` | SOLD_OUT | `startsSoldOutWithoutStock` |
+| 1 | IDLE | `insertCoin` | — | READY | `idleInsertAcceptsCoinAndMovesToReady` |
+| 2 | IDLE | `ejectCoin` | — | IDLE | `idleEjectDoesNothing` |
+| 3 | IDLE | `turnCrank` | — | IDLE | `idleCrankDoesNothing` |
+| 4 | IDLE | `refill(n)` | `n > 0` | IDLE | `idleRefillAddsStockAndStaysIdle` |
+| 5 | READY | `insertCoin` | — | READY | `readyInsertRejectsExtraCoinAndStaysReady` |
+| 6 | READY | `ejectCoin` | — | IDLE | `readyEjectReturnsCoinAndMovesToIdle` |
+| 7 | READY | `turnCrank` | `gumballs > 1` | IDLE | `readyCrankWithStockLeftMovesToIdle` |
+| 8 | READY | `turnCrank` | `gumballs == 1` | SOLD_OUT | `readyCrankWithLastGumballMovesToSoldOut` |
+| 9 | READY | `refill(n)` | `n > 0` | READY | `readyRefillAddsStockAndStaysReady` |
+| 10 | SOLD_OUT | `insertCoin` | — | SOLD_OUT | `soldOutInsertRejectsCoin` |
+| 11 | SOLD_OUT | `ejectCoin` | — | SOLD_OUT | `soldOutEjectDoesNothing` |
+| 12 | SOLD_OUT | `turnCrank` | — | SOLD_OUT | `soldOutCrankDoesNothing` |
+| 13 | SOLD_OUT | `refill(n)` | `n > 0` | IDLE | `soldOutRefillAddsStockAndMovesToIdle` |
+| Нэмэлт | Дурын | `refill(n)` | `n <= 0` | Хэвээр | `nonPositiveRefillChangesNothing` |
+
+`mvn clean test` ажиллуулахад **21 тест, 0 уналт, 0 алдаа** гарсан. Хүснэгтийн 13 шилжилт, 2 эхлэл тус бүрийг шалгасан бөгөөд буруу refill-ийн 6 оролтыг нэмж туршсан. Ногоон үр дүн нь хүснэгтэд сонгосон оролт бүр дээр шалгасан хариу, төлөв, тоолуур таарсныг харуулна, харин хэд хэдэн event нийлсэн бүх дарааллын инвариантуудыг хамрахгүй.
+
+[Бүтэн Maven гаралт](results/mvn-test-B.txt)
